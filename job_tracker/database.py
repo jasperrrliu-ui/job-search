@@ -7,6 +7,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+# A job disappears from a source for a single poll more often than it closes:
+# close it only after this many consecutive successful polls without it.
+MISSES_TO_CLOSE = 2
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -140,6 +145,10 @@ def init_schema(connection: sqlite3.Connection) -> None:
         connection.execute("ALTER TABLE jobs ADD COLUMN source_listing_id TEXT")
     if "official_updated_at" not in job_columns:
         connection.execute("ALTER TABLE jobs ADD COLUMN official_updated_at TEXT")
+    if "missed_polls" not in job_columns:
+        connection.execute(
+            "ALTER TABLE jobs ADD COLUMN missed_polls INTEGER NOT NULL DEFAULT 0"
+        )
     connection.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS jobs_source_listing "
         "ON jobs(company_id, source_listing_id) WHERE source_listing_id IS NOT NULL"
@@ -194,10 +203,28 @@ def upsert_jobs(
         seen_ids.append(requisition_id)
         payload = json.dumps(job, sort_keys=True, ensure_ascii=False)
         content_hash = hashlib.sha256(payload.encode()).hexdigest()
+        listing_id = job.get("source_listing_id")
         existing = connection.execute(
-            "SELECT id, content_hash FROM jobs WHERE company_id=? AND requisition_id=?",
+            "SELECT id, content_hash, requisition_id, source_listing_id FROM jobs "
+            "WHERE company_id=? AND requisition_id=?",
             (company_id, requisition_id),
         ).fetchone()
+        if existing is None and listing_id is not None:
+            # A Workday listing is first saved under its path and later enriched
+            # under its requisition ID: update that row instead of inserting a
+            # second row for the same listing (which the unique index rejects).
+            existing = connection.execute(
+                "SELECT id, content_hash, requisition_id, source_listing_id FROM jobs "
+                "WHERE company_id=? AND source_listing_id=?",
+                (company_id, listing_id),
+            ).fetchone()
+        if existing is not None and listing_id is not None:
+            holder = connection.execute(
+                "SELECT id FROM jobs WHERE company_id=? AND source_listing_id=? AND id<>?",
+                (company_id, listing_id, existing["id"]),
+            ).fetchone()
+            if holder is not None:
+                listing_id = existing["source_listing_id"]
 
         if existing is None:
             cursor = connection.execute(
@@ -206,13 +233,13 @@ def upsert_jobs(
                     company_id, requisition_id, source_listing_id, title, location, official_url,
                     description, official_created_at, official_updated_at,
                     first_seen_at, last_seen_at,
-                    status, content_hash, notified_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?, ?)
+                    status, content_hash, notified_at, missed_polls
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?, ?, 0)
                 """,
                 (
                     company_id,
                     requisition_id,
-                    job.get("source_listing_id"),
+                    listing_id,
                     job["title"],
                     job.get("location", ""),
                     job["official_url"],
@@ -233,13 +260,15 @@ def upsert_jobs(
                 changed += 1
             connection.execute(
                 """
-                UPDATE jobs SET source_listing_id=?, title=?, location=?, official_url=?, description=?,
+                UPDATE jobs SET requisition_id=?, source_listing_id=?, title=?, location=?,
+                    official_url=?, description=?,
                     official_created_at=?, official_updated_at=?, last_seen_at=?,
-                    status='OPEN', content_hash=?
+                    status='OPEN', content_hash=?, missed_polls=0
                 WHERE id=?
                 """,
                 (
-                    job.get("source_listing_id"),
+                    requisition_id,
+                    listing_id,
                     job["title"],
                     job.get("location", ""),
                     job["official_url"],
@@ -262,13 +291,29 @@ def upsert_jobs(
             )
 
     if seen_ids and close_missing:
-        placeholders = ",".join("?" for _ in seen_ids)
-        connection.execute(
-            f"UPDATE jobs SET status='CLOSED' WHERE company_id=? AND requisition_id NOT IN ({placeholders})",
-            (company_id, *seen_ids),
-        )
+        mark_missing(connection, company_id, "requisition_id", seen_ids)
     connection.commit()
     return created, changed
+
+
+def mark_missing(
+    connection: sqlite3.Connection, company_id: int, column: str, seen_ids: list[str]
+) -> None:
+    """Count a successful poll that did not list an open job; close it only after
+    MISSES_TO_CLOSE consecutive misses. Any later sighting resets the count."""
+    if column not in {"requisition_id", "source_listing_id"}:
+        raise ValueError(f"Unsupported job key column: {column}")
+    placeholders = ",".join("?" for _ in seen_ids)
+    connection.execute(
+        f"UPDATE jobs SET missed_polls=missed_polls+1 WHERE company_id=? "
+        f"AND status='OPEN' AND {column} IS NOT NULL AND {column} NOT IN ({placeholders})",
+        (company_id, *seen_ids),
+    )
+    connection.execute(
+        "UPDATE jobs SET status='CLOSED' WHERE company_id=? AND status='OPEN' "
+        "AND missed_polls>=?",
+        (company_id, MISSES_TO_CLOSE),
+    )
 
 
 def reconcile_workday_discovery(
@@ -297,12 +342,17 @@ def reconcile_workday_discovery(
         seen_ids.append(listing_id)
         row = by_listing_id.get(listing_id)
         if row is None:
+            # Legacy rows saved before listing IDs existed. A row that already
+            # has a listing ID belongs to another listing and must not be reused.
             row = next(
                 (
                     candidate
                     for candidate in existing
-                    if candidate["official_url"].endswith(listing_id)
-                    or candidate["requisition_id"] in listing_id
+                    if candidate["source_listing_id"] is None
+                    and (
+                        candidate["official_url"].endswith(listing_id)
+                        or candidate["requisition_id"] == listing_id
+                    )
                 ),
                 None,
             )
@@ -311,7 +361,7 @@ def reconcile_workday_discovery(
             continue
         connection.execute(
             "UPDATE jobs SET source_listing_id=?, title=?, location=?, official_url=?, "
-            "last_seen_at=?, status='OPEN' WHERE id=?",
+            "last_seen_at=?, status='OPEN', missed_polls=0 WHERE id=?",
             (
                 listing_id,
                 listing["title"],
@@ -328,13 +378,7 @@ def reconcile_workday_discovery(
             listings_needing_enrichment.append(listing)
 
     if seen_ids:
-        placeholders = ",".join("?" for _ in seen_ids)
-        connection.execute(
-            f"UPDATE jobs SET status='CLOSED' WHERE company_id=? "
-            f"AND source_listing_id IS NOT NULL "
-            f"AND source_listing_id NOT IN ({placeholders})",
-            (company_id, *seen_ids),
-        )
+        mark_missing(connection, company_id, "source_listing_id", seen_ids)
     connection.commit()
     return listings_needing_enrichment
 

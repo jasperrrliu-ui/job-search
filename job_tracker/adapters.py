@@ -29,6 +29,8 @@ ATS_SEARCH_TERMS = [
     "marketing scientist",
     "model evaluation",
 ]
+WORKDAY_PAGE_SIZE = 20
+WORKDAY_MAX_PAGES = 100
 
 
 def _get_json(url: str) -> dict | list:
@@ -135,29 +137,45 @@ def discover_workday_jobs(
     list_url = f"https://{host}/wday/cxs/{tenant}/{site}/jobs"
     postings = {}
 
+    skipped = 0
     for search_text in ATS_SEARCH_TERMS:
         offset = 0
         pages = 0
-        while True:
+        total = None
+        while pages < WORKDAY_MAX_PAGES:
             payload = _post_json(
                 list_url,
                 {
                     "appliedFacets": {},
-                    "limit": 20,
+                    "limit": WORKDAY_PAGE_SIZE,
                     "offset": offset,
                     "searchText": search_text,
                 },
             )
-            page = payload["jobPostings"]
+            page = payload.get("jobPostings") or []
             pages += 1
+            # Workday may report the result count only on the first page and 0
+            # afterwards, so later pages must not end the scan early.
+            if total is None:
+                total = payload.get("total") or 0
             for posting in page:
-                if _target_title(posting["title"], title_rules):
-                    postings[posting["externalPath"]] = posting
+                title = posting.get("title")
+                external_path = posting.get("externalPath")
+                if not title or not external_path:
+                    skipped += 1
+                    continue
+                if _target_title(title, title_rules):
+                    postings[external_path] = posting
             offset += len(page)
-            if offset >= payload["total"] or not page:
+            if not page or len(page) < WORKDAY_PAGE_SIZE or (total and offset >= total):
                 break
         print(
             f"{company['name']}: Workday '{search_text}' {pages} pages",
+            flush=True,
+        )
+    if skipped:
+        print(
+            f"{company['name']}: Workday skipped {skipped} postings without title or path",
             flush=True,
         )
 
@@ -184,17 +202,29 @@ def workday_listing_job(company: dict, posting: dict) -> dict:
 
 
 def enrich_workday_jobs(company: dict, postings: list[dict]) -> list[dict]:
+    """Fetch the JD for each listing.
+
+    Accepts Tracker listing records (``workday_listing_job`` output, as returned
+    by ``reconcile_workday_discovery``) as well as raw Workday postings. One
+    failed detail request skips that listing, which stays queued for the next
+    poll; the company fails only if every request fails.
+    """
     source = company["source"]
     host = source["host"]
     tenant = source["tenant"]
     site = source["site"]
     jobs = []
+    errors = []
 
     for posting in postings:
-        external_path = posting["externalPath"]
-        detail = _get_json(
-            f"https://{host}/wday/cxs/{tenant}/{site}{external_path}"
-        )["jobPostingInfo"]
+        external_path = posting.get("source_listing_id") or posting["externalPath"]
+        try:
+            detail = _get_json(
+                f"https://{host}/wday/cxs/{tenant}/{site}{external_path}"
+            )["jobPostingInfo"]
+        except Exception as exc:
+            errors.append(f"{external_path}: {exc}")
+            continue
         description = _plain_text(detail.get("jobDescription"))
         if detail.get("timeType"):
             description = f"Employment type: {detail['timeType']}. {description}"
@@ -205,8 +235,9 @@ def enrich_workday_jobs(company: dict, postings: list[dict]) -> list[dict]:
                 "requisition_id": str(
                     detail.get("jobReqId") or detail.get("id") or external_path
                 ),
-                "title": detail.get("title") or posting["title"],
+                "title": detail.get("title") or posting.get("title") or "",
                 "location": detail.get("location")
+                or posting.get("location")
                 or posting.get("locationsText", ""),
                 "official_url": detail.get("externalUrl")
                 or f"https://{host}/{site}{external_path}",
@@ -217,6 +248,14 @@ def enrich_workday_jobs(company: dict, postings: list[dict]) -> list[dict]:
                 "official_updated_at": None,
             }
         )
+    if errors:
+        print(
+            f"{company['name']}: Workday {len(errors)} of {len(postings)} detail "
+            f"requests failed; first: {errors[0][:200]}",
+            flush=True,
+        )
+        if not jobs:
+            raise RuntimeError(f"All Workday detail requests failed; first: {errors[0][:200]}")
     return jobs
 
 
