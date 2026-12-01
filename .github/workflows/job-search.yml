@@ -49,6 +49,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "slot=afternoon" >> "$GITHUB_OUTPUT"
           else
             case "${{ github.event.schedule }}" in
               "17 8 * * *"|"17 9 * * *") slot=morning ;;
