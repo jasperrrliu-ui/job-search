@@ -1,6 +1,6 @@
 # Job Tracker Dashboard
 
-_Database current through: 2026-12-02T12:40:34.603365+00:00_
+_Database current through: 2026-12-02T15:54:56.383361+00:00_
 _Evaluation taxonomy: 2026-10-08-v9-all-data-careers_
 
 | Stage | Metric | Value |
@@ -8,17 +8,17 @@ _Evaluation taxonomy: 2026-10-08-v9-all-data-careers_
 | 1. Sources | Registered companies | 504 |
 | 1. Sources | Active companies | 502 |
 | 1. Sources | Active companies with source | 487 |
-| 2. Collection | Poll runs | 24,874 |
-| 2. Collection | Successful polls | 18,080 |
-| 2. Collection | Failed polls | 6,794 |
+| 2. Collection | Poll runs | 25,154 |
+| 2. Collection | Successful polls | 18,217 |
+| 2. Collection | Failed polls | 6,937 |
 | 2. Collection | Companies successfully polled | 471 |
-| 3. Inventory | Unique jobs retained | 50,326 |
-| 3. Inventory | Open jobs | 35,772 |
-| 3. Inventory | Closed jobs | 14,554 |
-| 3. Inventory | Job snapshots | 134,553 |
-| 4. Evaluation | Evaluation records | 134,553 |
-| 4. Evaluation | Distinct jobs evaluated | 50,326 |
-| 5. Delivery | Digests sent | 63 |
+| 3. Inventory | Unique jobs retained | 50,374 |
+| 3. Inventory | Open jobs | 35,324 |
+| 3. Inventory | Closed jobs | 15,050 |
+| 3. Inventory | Job snapshots | 134,971 |
+| 4. Evaluation | Evaluation records | 134,971 |
+| 4. Evaluation | Distinct jobs evaluated | 50,374 |
+| 5. Delivery | Digests sent | 64 |
 | 5. Delivery | Recommendations delivered | 77 |
 | 6. Outcomes | Feedback/application outcomes | 0 |
 
@@ -32,12 +32,12 @@ _Evaluation taxonomy: 2026-10-08-v9-all-data-careers_
 
 ## Open target roles by family
 
-Open jobs classified into the current or latest stored target taxonomy: **2,853**.
+Open jobs classified into the current or latest stored target taxonomy: **2,849**.
 
 | Role family | Open jobs |
 |---|---:|
 | DATA_ANALYST | 119 |
-| DATA_SCIENTIST | 332 |
+| DATA_SCIENTIST | 328 |
 | DATA_ENGINEER | 886 |
 | ML_ENGINEER | 1,163 |
 | ADJACENT_ANALYTICS | 33 |
@@ -53,17 +53,17 @@ Open jobs classified into the current or latest stored target taxonomy: **2,853*
 | INTERNSHIP_COOP | 96 |
 | NEW_GRAD_CAMPUS | 9 |
 | FULL_TIME_0_2_YOE | 301 |
-| YOE_UNKNOWN | 312 |
-| OUT_OF_SCOPE | 2,085 |
+| YOE_UNKNOWN | 310 |
+| OUT_OF_SCOPE | 2,083 |
 | SENIOR_EXCEPTION | 50 |
 
 ## Data window
 
 - First poll: `2026-10-30T18:00:02.904532+00:00`
-- Latest poll: `2026-12-02T12:40:34.603365+00:00`
+- Latest poll: `2026-12-02T15:54:56.383361+00:00`
 - First job seen: `2026-10-30T18:00:02.999476+00:00`
-- Latest job seen: `2026-12-02T12:40:19.700803+00:00`
-- Latest digest: `2026-12-02T12:42:13.752990+00:00`
+- Latest job seen: `2026-12-02T15:38:59.907175+00:00`
+- Latest digest: `2026-12-02T15:57:07.446475+00:00`
 
 > Jobs and evaluations are tracker observations, not applications. Until outcomes are recorded, response and interview conversion cannot be measured.
 
