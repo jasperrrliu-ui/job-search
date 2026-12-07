@@ -1,6 +1,6 @@
 # Job Tracker Dashboard
 
-_Database current through: 2026-12-06T22:05:58.176128+00:00_
+_Database current through: 2026-12-07T01:26:01.447599+00:00_
 _Evaluation taxonomy: 2026-10-08-v9-all-data-careers_
 
 | Stage | Metric | Value |
@@ -8,17 +8,17 @@ _Evaluation taxonomy: 2026-10-08-v9-all-data-careers_
 | 1. Sources | Registered companies | 504 |
 | 1. Sources | Active companies | 502 |
 | 1. Sources | Active companies with source | 487 |
-| 2. Collection | Poll runs | 27,947 |
-| 2. Collection | Successful polls | 20,006 |
-| 2. Collection | Failed polls | 7,941 |
+| 2. Collection | Poll runs | 28,227 |
+| 2. Collection | Successful polls | 20,145 |
+| 2. Collection | Failed polls | 8,082 |
 | 2. Collection | Companies successfully polled | 471 |
-| 3. Inventory | Unique jobs retained | 52,124 |
-| 3. Inventory | Open jobs | 35,074 |
-| 3. Inventory | Closed jobs | 17,050 |
-| 3. Inventory | Job snapshots | 145,918 |
-| 4. Evaluation | Evaluation records | 145,918 |
-| 4. Evaluation | Distinct jobs evaluated | 52,124 |
-| 5. Delivery | Digests sent | 71 |
+| 3. Inventory | Unique jobs retained | 52,129 |
+| 3. Inventory | Open jobs | 35,065 |
+| 3. Inventory | Closed jobs | 17,064 |
+| 3. Inventory | Job snapshots | 145,940 |
+| 4. Evaluation | Evaluation records | 145,940 |
+| 4. Evaluation | Distinct jobs evaluated | 52,129 |
+| 5. Delivery | Digests sent | 72 |
 | 5. Delivery | Recommendations delivered | 88 |
 | 6. Outcomes | Feedback/application outcomes | 0 |
 
@@ -60,10 +60,10 @@ Open jobs classified into the current or latest stored target taxonomy: **2,843*
 ## Data window
 
 - First poll: `2026-10-30T18:00:02.904532+00:00`
-- Latest poll: `2026-12-06T22:05:58.176128+00:00`
+- Latest poll: `2026-12-07T01:26:01.447599+00:00`
 - First job seen: `2026-10-30T18:00:02.999476+00:00`
-- Latest job seen: `2026-12-06T22:05:58.119406+00:00`
-- Latest digest: `2026-12-06T22:07:01.072618+00:00`
+- Latest job seen: `2026-12-07T01:26:01.422814+00:00`
+- Latest digest: `2026-12-07T01:28:12.067789+00:00`
 
 > Jobs and evaluations are tracker observations, not applications. Until outcomes are recorded, response and interview conversion cannot be measured.
 
