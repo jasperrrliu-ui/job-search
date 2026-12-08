@@ -75,3 +75,15 @@ if __name__ == '__main__':
     print(jobs['在美国'].value_counts().to_string())
     print(pd.crosstab(us['年限'], us['方向'], margins=True).to_string())
     print(pd.crosstab(us['年限'], us['来源']).to_string())
+
+    # 不含 JD 的岗位清单，方便核对
+    import hashlib
+    SNIP = re.compile(r'[^.\n]{0,70}\b\d{1,2}\s*\+?\s*(?:(?:-|–|—|to)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?)\b[^.\n]{0,60}', re.I)
+    for _, got in res:
+        for j in got:
+            if j['在美国'] != '否' and j['年限'] != '超过2年':
+                jd = j.pop('jd') or ''
+                j['snip'] = [x.strip() for x in SNIP.findall(jd)][:4]
+                j['h'] = hashlib.sha1(re.sub(r'\s+', ' ', jd).encode()).hexdigest()[:10]
+                j['len'] = len(jd)
+                print('ROW ' + json.dumps(j, ensure_ascii=False))
