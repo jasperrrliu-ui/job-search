@@ -1,0 +1,26 @@
+name: ATS test
+
+on:
+  push:
+    branches: [ats-test]
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pandas
+      - run: python -u ats_test/run.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ats-out
+          path: ats_out
+          retention-days: 7
