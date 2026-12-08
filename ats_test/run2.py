@@ -76,14 +76,6 @@ if __name__ == '__main__':
     print(pd.crosstab(us['年限'], us['方向'], margins=True).to_string())
     print(pd.crosstab(us['年限'], us['来源']).to_string())
 
-    # 不含 JD 的岗位清单，方便核对
-    import hashlib
-    SNIP = re.compile(r'[^.\n]{0,70}\b\d{1,2}\s*\+?\s*(?:(?:-|–|—|to)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?)\b[^.\n]{0,60}', re.I)
-    for _, got in res:
-        for j in got:
-            if j['在美国'] != '否' and j['年限'] != '超过2年':
-                jd = j.pop('jd') or ''
-                j['snip'] = [x.strip() for x in SNIP.findall(jd)][:4]
-                j['h'] = hashlib.sha1(re.sub(r'\s+', ' ', jd).encode()).hexdigest()[:10]
-                j['len'] = len(jd)
-                print('ROW ' + json.dumps(j, ensure_ascii=False))
+    # 每家一行，用来定公司名单
+    for c, (r, got) in zip(COMPANIES, res):
+        print('CO ' + json.dumps([c['provider'], c['token'], r['结果'], r['岗位总数'], sum(g['在美国'] == '是' for g in got), r['报错']]))
