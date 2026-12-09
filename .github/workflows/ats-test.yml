@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q requests pandas
-      - run: python -u ats_test/run2.py
+      - run: python -u ats_test/run4.py
       - if: always()
         uses: actions/upload-artifact@v4
         with:
