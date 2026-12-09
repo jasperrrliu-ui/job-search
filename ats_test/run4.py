@@ -34,16 +34,26 @@ def where(j):
             return 'Remote'
     return None
 
+from collections import Counter
+FUNNEL = Counter()
+DROP = []
 def one(c):
     out = []
     try:
         for j in LIST[c['provider']](c):
             t = j['title']
-            if not DS.search(t) or SENIOR.search(t) or INTERN.search(t):
+            if not DS.search(t):
+                continue
+            FUNNEL['1 DS title'] += 1
+            if SENIOR.search(t) or INTERN.search(t):
+                FUNNEL['x senior/intern'] += 1
                 continue
             w = where(j)
             if not w:
+                FUNNEL['x location'] += 1
+                DROP.append(' | '.join(j['locations'])[:60])
                 continue
+            FUNNEL['2 seattle/remote'] += 1
             if c['provider'] in JD:
                 try:
                     JD[c['provider']](c, j)
@@ -53,7 +63,9 @@ def one(c):
             y = years(j['jd'])
             need = min((n for n, _ in y), default=None)
             if need is not None and need > 5:
+                FUNNEL['x >5 years'] += 1
                 continue
+            FUNNEL['3 kept'] += 1
             out.append(dict(company=c['name'], title=t, where=w, location=' | '.join(j['locations'])[:120],
                             years=need, evidence=min(y)[1][:220] if y else '', posted=j['posted'], url=j['url']))
     except Exception as e:
@@ -68,3 +80,6 @@ print(f'{time.time() - t0:.0f}s companies {len(res)} failed {sum(bool(e) for _, 
 for _, rows, _ in res:
     for r in rows:
         print('ROW ' + json.dumps(r, ensure_ascii=False))
+
+print('FUNNEL', dict(sorted(FUNNEL.items())))
+print('TOPLOC', Counter(DROP).most_common(40))
