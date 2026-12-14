@@ -1,0 +1,59 @@
+{
+  "resume_id": "demo_resume_001",
+  "job_id": "exampleco_de_001",
+  "snapshot_id": "snap_2026-10-08",
+  "matcher_version": "matcher-v0.1",
+  "results": [
+    {
+      "requirement_id": "R1",
+      "priority": "required",
+      "method": "alias",
+      "status": "supported",
+      "evidence_ids": ["E1.1"],
+      "evidence_type": "bullet",
+      "reason": "Python is used in E1.1."
+    },
+    {
+      "requirement_id": "R2",
+      "priority": "required",
+      "method": "llm",
+      "status": "supported",
+      "evidence_ids": ["P1.1"],
+      "evidence_type": "bullet",
+      "reason": "P1.1 describes a recurring daily ingestion workflow."
+    },
+    {
+      "requirement_id": "R3",
+      "priority": "eligibility",
+      "method": "rule",
+      "status": "met",
+      "evidence_ids": ["ED1", "E1"],
+      "evidence_type": "record",
+      "reason": "Master's degree plus 1 stated year meets path 2 (master + 1 year)."
+    },
+    {
+      "requirement_id": "R4",
+      "priority": "preferred",
+      "method": "alias",
+      "status": "insufficient",
+      "evidence_ids": [],
+      "evidence_type": "none",
+      "reason": "No resume evidence mentions Docker."
+    }
+  ],
+  "summary": {
+    "eligibility": "met",
+    "required_supported": 2,
+    "required_assessed": 2,
+    "preferred_supported": 0,
+    "preferred_assessed": 1,
+    "unresolved_requirements": []
+  },
+  "recommendation": {
+    "action": "apply",
+    "notes": [
+      {"type": "reframe", "text": "Put project bullet P1.1 near the top; it is the evidence for R2.", "cites": ["R2", "P1.1"]},
+      {"type": "build", "text": "Docker is preferred, not required. Optional skill to build.", "cites": ["R4"]}
+    ]
+  }
+}

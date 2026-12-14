@@ -1,0 +1,66 @@
+{
+  "resume_id": "demo_resume_001",
+  "extractor_version": "resume-extractor-v0.1",
+  "education": [
+    {
+      "id": "ED1",
+      "degree": "master",
+      "field": "Data Science",
+      "source_text": "M.S. Data Science",
+      "start_date": null,
+      "end_date": null
+    }
+  ],
+  "experience": [
+    {
+      "id": "E1",
+      "title": null,
+      "organization": null,
+      "employment_type": "full_time",
+      "start_date": null,
+      "end_date": null,
+      "stated_duration_years": 1,
+      "source_text": "1 year full-time data engineering"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E1.1",
+      "section": "experience",
+      "parent_id": "E1",
+      "source_ref": "Experience 1, bullet 1",
+      "source_text": "Used Python to automate reporting.",
+      "skills": [
+        {
+          "raw": "Python"
+        }
+      ]
+    },
+    {
+      "id": "P1.1",
+      "section": "project",
+      "parent_id": "P1",
+      "source_ref": "Project 1, bullet 1",
+      "source_text": "Built daily API ingestion into PostgreSQL using Airflow.",
+      "skills": [
+        {
+          "raw": "PostgreSQL"
+        },
+        {
+          "raw": "Airflow"
+        }
+      ]
+    }
+  ],
+  "skills_listed": [
+    {
+      "raw": "Python"
+    },
+    {
+      "raw": "SQL"
+    },
+    {
+      "raw": "sklearn"
+    }
+  ]
+}

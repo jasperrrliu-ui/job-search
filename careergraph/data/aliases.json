@@ -1,0 +1,494 @@
+{
+ "version": "aliases-v0.6",
+ "note": "Matching-only candidate. Preserve raw extraction. Only spelling or exact acronym equivalence; related products, platforms, libraries and broad capabilities remain distinct. Based on teammate B v0.3 with seven names from A v0.4 and RAG expansion observed in the 239 raw JDs. Review before treating alias matches as final evidence. v0.6 (2026-12-10): added the most frequent skill names in our 539 JDs (methods and tools mentioned in at least 10 JDs), taken from training-JD skill spans, O*NET Technology Skills 30.1 (CC BY 4.0) and Stack Overflow tags (CC BY-SA 4.0); names that are also company or team names (Salesforce, Oracle, \"data science\") are left out. The JD parser searches JD text for these names: case_sensitive names count only in that capitalisation, no_text_match names are never searched for in free text.",
+ "case_sensitive": {
+  "claude": "Claude",
+  "excel": "Excel",
+  "go": "Go",
+  "hive": "Hive",
+  "lambda": "Lambda",
+  "looker": "Looker",
+  "presto": "Presto",
+  "prophet": "Prophet",
+  "r": "R",
+  "ray": "Ray",
+  "react": "React",
+  "spark": "Spark"
+ },
+ "no_text_match": [
+  "cursor",
+  "go",
+  "lambda",
+  "mice",
+  "requests",
+  "stan"
+ ],
+ "skills": {
+  "a/b testing": [
+   "ab testing",
+   "a/b tests",
+   "a/b test",
+   "a/b experiments",
+   "a/b",
+   "online experimentation"
+  ],
+  "active learning": [],
+  "ai agents": [
+   "agentic ai",
+   "agentic systems",
+   "agentic workflows",
+   "multi-agent systems",
+   "agent frameworks"
+  ],
+  "ai tools": [
+   "ai-enabled tools",
+   "ai-powered tools",
+   "llm-powered tools",
+   "ai coding tools",
+   "generative ai tools"
+  ],
+  "airflow": [
+   "apache airflow"
+  ],
+  "airtable": [],
+  "anomaly detection": [],
+  "apis": [],
+  "autonomous driving": [],
+  "aws": [
+   "amazon web services",
+   "amazon web services aws software"
+  ],
+  "azure": [
+   "microsoft azure",
+   "microsoft azure software"
+  ],
+  "beautifulsoup": [
+   "bs4",
+   "beautiful soup"
+  ],
+  "bi tools": [
+   "business intelligence tools",
+   "bi platforms",
+   "data visualization tools",
+   "visualization tools"
+  ],
+  "big data": [
+   "informatica big data"
+  ],
+  "bigquery": [
+   "google bigquery",
+   "gcp bigquery"
+  ],
+  "c#": [],
+  "c++": [
+   "cpp",
+   "c/c++"
+  ],
+  "causal inference": [
+   "causal inference methods",
+   "causal ml",
+   "causal measurement"
+  ],
+  "chatgpt": [
+   "openai chatgpt"
+  ],
+  "ci/cd": [
+   "cicd"
+  ],
+  "classification": [
+   "classifier"
+  ],
+  "claude": [
+   "anthropic claude"
+  ],
+  "cloud run": [
+   "google cloud run"
+  ],
+  "clustering": [
+   "clustering software"
+  ],
+  "computer vision": [
+   "cv"
+  ],
+  "conversational ai": [
+   "chatbots"
+  ],
+  "cuda": [],
+  "cursor": [
+   "cursor ai"
+  ],
+  "dashboards": [
+   "operational dashboards",
+   "dashboarding"
+  ],
+  "dask": [],
+  "data analysis": [
+   "data analytics"
+  ],
+  "data cleaning": [
+   "cleansing",
+   "data cleansing"
+  ],
+  "data engineering": [],
+  "data governance": [],
+  "data ingestion": [],
+  "data mining": [],
+  "data modeling": [
+   "dimensional modeling",
+   "database modeling",
+   "data modelling"
+  ],
+  "data pipelines": [],
+  "data quality": [
+   "data quality checks"
+  ],
+  "data structures": [],
+  "data visualization": [
+   "visualizations",
+   "visualization",
+   "data visualizations",
+   "visualisation"
+  ],
+  "data warehouse": [
+   "data warehouses",
+   "data warehousing"
+  ],
+  "databases": [
+   "relational databases"
+  ],
+  "databricks": [],
+  "dbt": [
+   "data build tool"
+  ],
+  "deep learning": [
+   "dl",
+   "neural networks"
+  ],
+  "devops": [],
+  "distributed systems": [],
+  "distributed training": [],
+  "docker": [],
+  "docker compose": [
+   "docker-compose"
+  ],
+  "duckdb": [],
+  "econometrics": [],
+  "eda": [
+   "exploratory data analysis",
+   "exploratory analysis",
+   "data exploration"
+  ],
+  "elasticsearch": [],
+  "embeddings": [
+   "embedding"
+  ],
+  "etl": [
+   "etl pipelines",
+   "etl/elt pipelines",
+   "elt",
+   "etl processes",
+   "etl/elt processes"
+  ],
+  "excel": [
+   "microsoft excel",
+   "ms excel"
+  ],
+  "experiment design": [
+   "designing experiments",
+   "experimental design",
+   "experimentation design",
+   "design experiments"
+  ],
+  "experimentation": [],
+  "faiss": [],
+  "fastapi": [],
+  "feature engineering": [],
+  "fine-tuning": [
+   "supervised fine-tuning"
+  ],
+  "fivetran": [],
+  "flask": [],
+  "flink": [
+   "apache flink"
+  ],
+  "forecasting": [],
+  "gcp": [
+   "google cloud",
+   "google cloud platform",
+   "google cloud software"
+  ],
+  "generative ai": [
+   "genai",
+   "generative models",
+   "generative modeling"
+  ],
+  "git": [],
+  "github": [],
+  "github actions": [],
+  "github copilot": [],
+  "glmnet": [],
+  "go": [
+   "golang"
+  ],
+  "googletest": [
+   "gtest"
+  ],
+  "great expectations": [
+   "great_expectations"
+  ],
+  "hadoop": [
+   "apache hadoop"
+  ],
+  "hive": [
+   "apache hive"
+  ],
+  "hugging face": [
+   "huggingface"
+  ],
+  "hugging face transformers": [
+   "huggingface transformers"
+  ],
+  "huggingface hub": [],
+  "hypothesis testing": [],
+  "information retrieval": [],
+  "java": [
+   "oracle java"
+  ],
+  "javascript": [
+   "js"
+  ],
+  "jax": [],
+  "jupyter": [
+   "jupyter notebook",
+   "notebooks",
+   "jupyter notebooks",
+   "jupyter software"
+  ],
+  "kafka": [
+   "apache kafka"
+  ],
+  "keras": [],
+  "kubernetes": [
+   "k8s"
+  ],
+  "lambda": [
+   "aws lambda"
+  ],
+  "langchain": [],
+  "langgraph": [],
+  "latex": [],
+  "lightgbm": [],
+  "linux": [],
+  "llm": [
+   "llms",
+   "large language models",
+   "large language model",
+   "llm apis"
+  ],
+  "llm evaluation": [
+   "evals"
+  ],
+  "looker": [],
+  "machine learning": [
+   "ml",
+   "applied machine learning"
+  ],
+  "matlab": [
+   "the mathworks matlab"
+  ],
+  "matplotlib": [],
+  "mcp": [],
+  "mice": [],
+  "mlflow": [],
+  "mlops": [
+   "mlops practices",
+   "ml operations"
+  ],
+  "model deployment": [
+   "model serving",
+   "production deployment"
+  ],
+  "model evaluation": [],
+  "mongodb": [
+   "mongo"
+  ],
+  "mysql": [],
+  "nlp": [
+   "natural language processing",
+   "computational linguistics"
+  ],
+  "numpy": [],
+  "object-oriented programming": [],
+  "observability": [],
+  "onnx": [],
+  "openai api": [],
+  "opencv": [
+   "cv2"
+  ],
+  "operations research": [],
+  "optimization": [
+   "optimization software",
+   "optimizations",
+   "optimisation"
+  ],
+  "optuna": [],
+  "orchestration": [],
+  "pandas": [],
+  "performance optimization": [
+   "performance tuning"
+  ],
+  "personalization": [],
+  "plotly": [],
+  "polars": [],
+  "postgresql": [
+   "postgres"
+  ],
+  "posthog": [],
+  "power bi": [
+   "powerbi",
+   "microsoft power bi"
+  ],
+  "predictive modeling": [
+   "predictive models",
+   "predictive analytics"
+  ],
+  "presto": [],
+  "probability": [],
+  "product analytics": [],
+  "prompt engineering": [
+   "prompt/context engineering",
+   "prompting"
+  ],
+  "prophet": [
+   "facebook prophet"
+  ],
+  "pyspark": [],
+  "pytest": [],
+  "python": [
+   "python3",
+   "py",
+   "pythonic"
+  ],
+  "pytorch": [],
+  "query optimization": [
+   "query performance"
+  ],
+  "r": [
+   "r language"
+  ],
+  "ranking": [],
+  "ray": [],
+  "react": [],
+  "recommender systems": [
+   "recommendation systems",
+   "large-scale recommendation systems"
+  ],
+  "redis": [],
+  "redshift": [
+   "amazon redshift"
+  ],
+  "regression": [],
+  "reinforcement learning": [
+   "rl"
+  ],
+  "representation learning": [],
+  "requests": [],
+  "responsible ai": [],
+  "retrieval augmented generation": [
+   "rag",
+   "rag pipelines",
+   "retrieval-augmented generation"
+  ],
+  "robotics": [],
+  "s3": [
+   "aws s3",
+   "amazon s3",
+   "amazon simple storage service"
+  ],
+  "sagemaker": [
+   "aws sagemaker",
+   "amazon sagemaker",
+   "amazon web services aws sagemaker"
+  ],
+  "sas": [],
+  "scala": [],
+  "scikit-learn": [
+   "sklearn",
+   "scikit learn"
+  ],
+  "scipy": [],
+  "seaborn": [],
+  "segmentation": [],
+  "semantic layer": [
+   "semantic layers"
+  ],
+  "sequence modeling": [
+   "sequence models"
+  ],
+  "shap": [],
+  "simulation": [
+   "simulation software"
+  ],
+  "snowflake": [],
+  "spacy": [],
+  "spark": [
+   "apache spark"
+  ],
+  "sql": [
+   "structured query language",
+   "sql syntax",
+   "sql query"
+  ],
+  "sqlite": [],
+  "stan": [],
+  "stata": [],
+  "statistical analysis": [],
+  "statistical modeling": [
+   "statistical modelling"
+  ],
+  "statistics": [
+   "applied statistics",
+   "advanced statistics"
+  ],
+  "statsmodels": [],
+  "streaming": [
+   "stream data"
+  ],
+  "streamlit": [],
+  "tableau": [],
+  "tensorflow": [
+   "tf"
+  ],
+  "terraform": [
+   "ibm terraform"
+  ],
+  "time series": [
+   "time-series analysis",
+   "time series analysis",
+   "time-series"
+  ],
+  "tool calling": [
+   "function calling"
+  ],
+  "torchserve": [],
+  "transformers": [
+   "transformer architectures"
+  ],
+  "typescript": [],
+  "version control": [
+   "scm",
+   "source control"
+  ],
+  "vertex ai": [
+   "google vertex ai"
+  ],
+  "vllm": [],
+  "weights & biases": [
+   "wandb",
+   "w&b",
+   "weights and biases"
+  ],
+  "workflow automation": [],
+  "xgboost": []
+ }
+}

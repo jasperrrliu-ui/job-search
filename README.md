@@ -116,6 +116,26 @@ in that cache. It emails separate counts for explicit campus/new-grad roles and
 roles that merely appear compatible with zero to two years of experience, plus
 company-level recurrence signals.
 
+## CareerGraph matching (personal)
+
+`careergraph/` is a copy of the CareerGraph job pipeline, JD parser, matcher, recommender and
+resume extractor. `job_tracker/careergraph_search.py` runs them for one resume:
+
+- **Daily, 07:00 and 13:00 New York** (08:00 / 14:00 are fallbacks): collect -> state -> parse ->
+  publish on a private store, then match the jobs that are new in this run (DS / MLE,
+  new grad / campus, or no stated level with at most 2 years required) and email the results
+  grouped by Apply / Reframe / Build / Check eligibility. If this step fails, the old tracker
+  digest is sent instead.
+- **Setup, once** (`workflow_dispatch`, mode `setup`): seeds the store from CareerGraph's
+  latest run, ranks every open job by resume embedding + BM25 (RRF) and emails the top 16.
+
+The resume is not in this repository. Upload it to `CG_RESUME_URI` (default
+`gs://ms3-run-513900-careergraph/job-search/input/resume.pdf`); replacing the file is enough, the
+structured profile is rebuilt when the file changes.
+
+Repository variables: `GCP_WIF_PROVIDER`, `GCP_TRACKER_EXPORT_SA` (existing), optional
+`CG_STORE`, `CG_RESUME_URI`, `CAREERGRAPH_CLASSIFIER_URL`.
+
 ## Configuration
 
 - `config/companies.json`: mutable company registry and ATS source settings

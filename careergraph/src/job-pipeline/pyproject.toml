@@ -1,0 +1,18 @@
+[project]
+name = "careergraph-job-pipeline"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "google-cloud-storage>=2.18,<4",
+  "google-cloud-aiplatform>=1.70,<2",
+  "PyYAML>=6,<7",
+  "google-auth>=2.30,<3",
+  "requests>=2.31,<3",
+  "openai>=1.40,<3",
+  "pydantic==2.14.1",
+  "numpy>=1.26,<3",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+compile = ["kfp>=2.10,<3"]

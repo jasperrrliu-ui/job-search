@@ -1,0 +1,71 @@
+{
+  "job_id": "exampleco_de_001",
+  "snapshot_id": "snap_2026-10-08",
+  "parser_version": "jd-parser-v0.1",
+  "requirements": [
+    {
+      "id": "R1",
+      "priority": "required",
+      "kind": "skill",
+      "section": "Minimum qualifications",
+      "source_quote": "Experience with Python or R.",
+      "skills_any_of": [
+        {
+          "raw": "Python"
+        },
+        {
+          "raw": "R"
+        }
+      ],
+      "qualification_any_of": null,
+      "parsed_by": "rule",
+      "status": "resolved"
+    },
+    {
+      "id": "R2",
+      "priority": "required",
+      "kind": "capability",
+      "section": "Minimum qualifications",
+      "source_quote": "Experience building data pipelines.",
+      "skills_any_of": null,
+      "qualification_any_of": null,
+      "parsed_by": "rule",
+      "status": "resolved"
+    },
+    {
+      "id": "R3",
+      "priority": "eligibility",
+      "kind": "qualification",
+      "section": "Minimum qualifications",
+      "source_quote": "Bachelor's degree + 3 years, or master's degree + 1 year of experience.",
+      "skills_any_of": null,
+      "qualification_any_of": [
+        {
+          "degree": "bachelor",
+          "min_years": 3
+        },
+        {
+          "degree": "master",
+          "min_years": 1
+        }
+      ],
+      "parsed_by": "llm",
+      "status": "resolved"
+    },
+    {
+      "id": "R4",
+      "priority": "preferred",
+      "kind": "skill",
+      "section": "Preferred qualifications",
+      "source_quote": "Experience with Docker.",
+      "skills_any_of": [
+        {
+          "raw": "Docker"
+        }
+      ],
+      "qualification_any_of": null,
+      "parsed_by": "rule",
+      "status": "resolved"
+    }
+  ]
+}

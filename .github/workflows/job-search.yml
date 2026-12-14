@@ -3,28 +3,51 @@ name: Job search
 on:
   workflow_dispatch:
     inputs:
-      send_digest:
-        description: "Send the daily digest after this manual poll"
+      mode:
+        description: "daily: match today's new jobs. setup: one-time top 16 of all open jobs"
         required: false
-        default: false
+        default: daily
+        type: choice
+        options: [daily, setup]
+      slot:
+        description: "Delivery slot for a manual daily run"
+        required: false
+        default: morning
+        type: choice
+        options: [morning, afternoon]
+      send_email:
+        description: "Send the email (off: print it in the log only)"
+        required: false
+        default: true
         type: boolean
   schedule:
-    - cron: "17 8 * * *"
+    # 07:00 and 13:00 New York time; the 08:00 / 14:00 runs are fallbacks and
+    # skip the email when that slot was already delivered.
+    - cron: "0 7 * * *"
       timezone: "America/New_York"
-    - cron: "17 9 * * *"
+    - cron: "0 8 * * *"
       timezone: "America/New_York"
-    - cron: "17 14 * * *"
+    - cron: "0 13 * * *"
       timezone: "America/New_York"
-    - cron: "17 15 * * *"
+    - cron: "0 14 * * *"
       timezone: "America/New_York"
 
 concurrency:
   group: job-search
   cancel-in-progress: false
 
+env:
+  GCP_PROJECT_ID: ms3-run-513900
+  CG_STORE: ${{ vars.CG_STORE || 'gs://ms3-run-513900-careergraph/job-search' }}
+  CG_RESUME_URI: ${{ vars.CG_RESUME_URI || 'gs://ms3-run-513900-careergraph/job-search/input/resume.pdf' }}
+  CG_SEED_STORE: gs://ms3-run-513900-careergraph/careergraph-v6
+  OPENAI_BASE_URL: https://aiplatform.googleapis.com/v1/projects/ms3-run-513900/locations/global/endpoints/openapi
+  OPENAI_MODEL: openai/gpt-oss-120b-maas
+
 jobs:
   poll-and-email:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     permissions:
       contents: write
       id-token: write
@@ -43,34 +66,30 @@ jobs:
           restore-keys: |
             job-db-
 
-      - name: Check whether this delivery slot is due
+      - name: Pick the delivery slot
         id: delivery
         shell: bash
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "slot=afternoon" >> "$GITHUB_OUTPUT"
+            echo "slot=${{ inputs.slot }}" >> "$GITHUB_OUTPUT"
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+            echo "send=${{ inputs.send_email }}" >> "$GITHUB_OUTPUT"
           else
             case "${{ github.event.schedule }}" in
-              "17 8 * * *"|"17 9 * * *") slot=morning ;;
+              "0 7 * * *"|"0 8 * * *") slot=morning ;;
               *) slot=afternoon ;;
             esac
             echo "slot=$slot" >> "$GITHUB_OUTPUT"
-            if [ ! -f data/jobs.db ] || python -m job_tracker due --delivery-slot "$slot"; then
-              echo "run=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "run=false" >> "$GITHUB_OUTPUT"
-            fi
+            echo "mode=daily" >> "$GITHUB_OUTPUT"
+            echo "send=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Record poll start time
         id: poll_clock
-        if: steps.delivery.outputs.run == 'true'
         run: echo "started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
-      - name: Poll jobs or create the first baseline
+      - name: Poll tracker jobs or create the first baseline
         id: poll
-        if: steps.delivery.outputs.run == 'true'
         shell: bash
         run: |
           if [ -f data/jobs.db ]; then
@@ -80,35 +99,124 @@ jobs:
           fi
 
       - name: Backfill current role and career-stage taxonomy
-        if: steps.delivery.outputs.run == 'true' && hashFiles('data/jobs.db') != ''
+        if: hashFiles('data/jobs.db') != ''
         run: python -m job_tracker reevaluate
 
-      - name: Send daily digest
-        if: steps.delivery.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || inputs.send_digest)
+      - name: Save job database
+        id: cache_save
+        if: always() && steps.poll.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: data/jobs.db
+          key: job-db-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Check GCP configuration
+        id: gcp_config
         env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          EXPORT_SA: ${{ vars.GCP_TRACKER_EXPORT_SA }}
+        run: |
+          test -n "$WIF_PROVIDER" || { echo "::error::Set GCP_WIF_PROVIDER repository variable"; exit 1; }
+          test -n "$EXPORT_SA" || { echo "::error::Set GCP_TRACKER_EXPORT_SA repository variable"; exit 1; }
+
+      - name: Authenticate to GCP
+        id: gcp_auth
+        if: steps.gcp_config.outcome == 'success'
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ms3-run-513900
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_TRACKER_EXPORT_SA }}
+
+      - name: Set up gcloud
+        id: gcloud_setup
+        if: steps.gcp_auth.outcome == 'success'
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Install CareerGraph dependencies
+        id: cg_deps
+        if: steps.gcloud_setup.outcome == 'success'
+        run: python -m pip install -q -r careergraph/requirements.txt
+
+      - name: Find the line classifier service
+        id: classifier
+        if: steps.cg_deps.outcome == 'success'
+        shell: bash
+        env:
+          CLASSIFIER_URL: ${{ vars.CAREERGRAPH_CLASSIFIER_URL }}
+        run: |
+          url="$CLASSIFIER_URL"
+          if [ -z "$url" ]; then
+            url=$(gcloud run services describe line-classifier-v5 --project ms3-run-513900 \
+              --region us-central1 --format 'value(status.url)')
+          fi
+          test -n "$url" || { echo "::error::No classifier URL; set CAREERGRAPH_CLASSIFIER_URL"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Get an ID token for the classifier service
+        id: classifier_token
+        if: steps.classifier.outcome == 'success'
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ms3-run-513900
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_TRACKER_EXPORT_SA }}
+          token_format: id_token
+          id_token_audience: ${{ steps.classifier.outputs.url }}
+          id_token_include_email: true
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Seed the private store from CareerGraph (first setup only)
+        if: steps.classifier_token.outcome == 'success' && steps.delivery.outputs.mode == 'setup'
+        shell: bash
+        run: |
+          if gcloud storage ls "$CG_STORE/state/current.json" >/dev/null 2>&1; then
+            echo "Store already seeded"
+            exit 0
+          fi
+          prev=$(gcloud storage cat "$CG_SEED_STORE/state/current.json" | python -c 'import json,sys; print(json.load(sys.stdin)["run_id"])')
+          echo "Seeding from CareerGraph run $prev"
+          gcloud storage cp -r "$CG_SEED_STORE/state/$prev" "$CG_STORE/state/"
+          gcloud storage cp "$CG_SEED_STORE/runs/$prev/summary.json" "$CG_STORE/runs/$prev/summary.json"
+          gcloud storage rsync -r "$CG_SEED_STORE/derived" "$CG_STORE/derived"
+          gcloud storage cp "$CG_SEED_STORE/state/current.json" "$CG_STORE/state/current.json"
+
+      - name: CareerGraph match and email
+        id: careergraph
+        if: steps.classifier_token.outcome == 'success'
+        shell: bash
+        env:
+          CAREERGRAPH_CLASSIFIER_URL: ${{ steps.classifier.outputs.url }}
+          CAREERGRAPH_CLASSIFIER_TOKEN: ${{ steps.classifier_token.outputs.id_token }}
+          LLM_CACHE_DIR: ${{ runner.temp }}/llm-cache
           SMTP_HOST: smtp.gmail.com
           SMTP_PORT: "587"
           SMTP_USER: jasperrrliu@gmail.com
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           MAIL_FROM: jasperrrliu@gmail.com
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            python -m job_tracker email --daily --force
+          extra=""
+          if [ "${{ steps.delivery.outputs.send }}" != "true" ]; then extra="--dry-run"; fi
+          if [ "${{ steps.delivery.outputs.mode }}" = "setup" ]; then
+            python -m job_tracker.careergraph_search setup $extra
           else
-            python -m job_tracker email --daily --delivery-slot "${{ steps.delivery.outputs.slot }}"
+            python -m job_tracker.careergraph_search daily --slot "${{ steps.delivery.outputs.slot }}" $extra
           fi
 
-      - name: Save job database
-        id: cache_save
-        if: always() && steps.delivery.outputs.run == 'true' && steps.poll.outcome == 'success'
-        uses: actions/cache/save@v4
-        with:
-          path: data/jobs.db
-          key: job-db-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Fall back to the tracker digest
+        if: always() && steps.careergraph.outcome != 'success' && steps.delivery.outputs.mode == 'daily' && steps.delivery.outputs.send == 'true' && steps.poll.outcome == 'success'
+        env:
+          SMTP_HOST: smtp.gmail.com
+          SMTP_PORT: "587"
+          SMTP_USER: jasperrrliu@gmail.com
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: jasperrrliu@gmail.com
+        run: python -m job_tracker email --daily --delivery-slot "${{ steps.delivery.outputs.slot }}"
 
       - name: Export full CareerGraph snapshot
         id: careergraph_export
-        if: always() && steps.cache_save.outcome == 'success' && steps.delivery.outputs.slot == 'afternoon'
+        if: always() && steps.cache_save.outcome == 'success' && steps.delivery.outputs.slot == 'afternoon' && steps.delivery.outputs.mode == 'daily'
         env:
           POLL_STARTED_AT: ${{ steps.poll_clock.outputs.started_at }}
         run: |
@@ -120,33 +228,9 @@ jobs:
             --run-id "$run_id" \
             --poll-started-at "$POLL_STARTED_AT"
 
-      - name: Check GCP export configuration
-        id: export_config
-        if: always() && steps.careergraph_export.outcome == 'success'
-        env:
-          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
-          EXPORT_SA: ${{ vars.GCP_TRACKER_EXPORT_SA }}
-        run: |
-          test -n "$WIF_PROVIDER" || { echo "::error::Set GCP_WIF_PROVIDER repository variable"; exit 1; }
-          test -n "$EXPORT_SA" || { echo "::error::Set GCP_TRACKER_EXPORT_SA repository variable"; exit 1; }
-
-      - name: Authenticate to GCP
-        id: gcp_auth
-        if: always() && steps.export_config.outcome == 'success'
-        uses: google-github-actions/auth@v3
-        with:
-          project_id: ms3-run-513900
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_TRACKER_EXPORT_SA }}
-
-      - name: Set up gcloud
-        id: gcloud_setup
-        if: always() && steps.gcp_auth.outcome == 'success'
-        uses: google-github-actions/setup-gcloud@v3
-
       - name: Upload CareerGraph snapshot
         id: gcs_upload
-        if: always() && steps.gcloud_setup.outcome == 'success'
+        if: always() && steps.careergraph_export.outcome == 'success' && steps.gcloud_setup.outcome == 'success'
         env:
           RUN_ID: ${{ steps.careergraph_export.outputs.run_id }}
         run: |

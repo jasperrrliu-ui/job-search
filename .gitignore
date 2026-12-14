@@ -7,3 +7,6 @@ outputs/*.json
 outputs/*.md
 outputs/careergraph/
 gha-creds-*.json
+
+# Vendored CareerGraph data (alias table, company list)
+!careergraph/data/

@@ -1,0 +1,18 @@
+{
+  "job_id": "exampleco_de_001",
+  "snapshot_id": "snap_2026-10-08",
+  "source": {
+    "ats": "greenhouse",
+    "source_job_id": "4012345",
+    "url": "https://boards.greenhouse.io/exampleco/jobs/4012345"
+  },
+  "company": "ExampleCo",
+  "title": "Data Engineer, New Grad",
+  "location": "New York, NY",
+  "role_family": "DE",
+  "level": "new_grad",
+  "first_seen_at": "2026-10-03T14:17:00Z",
+  "posted_at": null,
+  "description_text": "About the role\n...\nMinimum qualifications\n- Experience with Python or R.\n- Experience building data pipelines.\n- Bachelor's degree + 3 years, or master's degree + 1 year of experience.\nPreferred qualifications\n- Experience with Docker.",
+  "content_hash": "sha256:9f2c1e..."
+}

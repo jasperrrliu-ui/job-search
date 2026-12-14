@@ -1,0 +1,10 @@
+[project]
+name = "careergraph-jd-parser"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=1.40",
+    "google-auth>=2.30",
+    "requests>=2.31",
+    "pydantic==2.14.1",
+]

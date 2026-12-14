@@ -1,0 +1,14 @@
+[project]
+name = "recommender"
+version = "0.1.0"
+description = "CareerGraph: match results for one resume -> ranked jobs, notes and skill gaps"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
