@@ -116,7 +116,7 @@ def load_release(st, folder: Path) -> dict:
 
 
 def read_jsonl(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
 def eligible_jobs(release: dict) -> dict[str, dict]:
@@ -126,7 +126,7 @@ def eligible_jobs(release: dict) -> dict[str, dict]:
 
 def new_job_ids(st, run_id: str, sent: dict) -> set[str]:
     summary = st.read_json(f"runs/{run_id}/summary.json")
-    rows = [json.loads(x) for x in st.read_bytes(summary["parse_queue_key"]).decode("utf-8").splitlines() if x.strip()]
+    rows = [json.loads(x) for x in st.read_bytes(summary["parse_queue_key"]).decode("utf-8").split("\n") if x.strip()]
     return {r["job_id"] for r in rows
             if r["lifecycle_status"] == "open" and (r["change"] == "new" or (r["change"] == "changed"
                                                                              and r["job_id"] not in sent))}

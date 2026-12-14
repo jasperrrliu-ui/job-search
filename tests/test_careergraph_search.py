@@ -27,10 +27,13 @@ def test_new_jobs_are_new_or_changed_and_unsent(tmp_path):
             {"job_id": "b", "lifecycle_status": "open", "change": "changed"},
             {"job_id": "c", "lifecycle_status": "open", "change": "changed"},
             {"job_id": "d", "lifecycle_status": "open", "change": "unchanged"},
-            {"job_id": "e", "lifecycle_status": "missing", "change": "new"}]
-    st.write_bytes("runs/r/parse_queue.jsonl", "".join(json.dumps(r) + "\n" for r in rows).encode())
+            {"job_id": "e", "lifecycle_status": "missing", "change": "new"},
+            {"job_id": "f", "lifecycle_status": "open", "change": "new", "title": "Data\u2028Scientist"}]
+    text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+    assert "\u2028" in text  # JD text can hold Unicode line separators inside a JSON string
+    st.write_bytes("runs/r/parse_queue.jsonl", text.encode())
     st.write_json("runs/r/summary.json", {"parse_queue_key": "runs/r/parse_queue.jsonl"})
-    assert cg.new_job_ids(st, "r", sent={"c": {}}) == {"a", "b"}
+    assert cg.new_job_ids(st, "r", sent={"c": {}}) == {"a", "b", "f"}
 
 
 def test_email_groups_by_action():
