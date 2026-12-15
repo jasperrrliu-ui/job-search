@@ -1,0 +1,141 @@
+name: Check job links
+
+# Check postings you found yourself against your resume and email the result.
+#  - Quick: Actions -> Check job links -> Run workflow, paste links (spaces or commas between them).
+#  - Longer lists or pasted descriptions: open an issue whose title starts with "Check" and put the
+#    links in the body, one per line. A site that cannot be read (LinkedIn often) can be pasted as
+#        === Title | Company
+#        <the description>
+#    Results go only to your email; the issue gets a short note and is closed.
+#    Only issues opened by the repository owner run this.
+
+on:
+  workflow_dispatch:
+    inputs:
+      links:
+        description: "Job links, separated by spaces or commas"
+        required: true
+        type: string
+      send_email:
+        description: "Send the email (off: print it in the log only)"
+        required: false
+        default: true
+        type: boolean
+  issues:
+    types: [opened]
+
+concurrency:
+  group: job-check
+  cancel-in-progress: false
+
+env:
+  GCP_PROJECT_ID: ms3-run-513900
+  CG_STORE: ${{ vars.CG_STORE || 'gs://ms3-run-513900-careergraph/job-search' }}
+  CG_RESUME_URI: ${{ vars.CG_RESUME_URI || 'gs://ms3-run-513900-careergraph/job-search/input/resume.pdf' }}
+  OPENAI_BASE_URL: https://aiplatform.googleapis.com/v1/projects/ms3-run-513900/locations/global/endpoints/openapi
+  OPENAI_MODEL: openai/gpt-oss-120b-maas
+
+jobs:
+  check:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.user.login == github.repository_owner &&
+       startsWith(github.event.issue.title, 'Check'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Write the input
+        env:
+          LINKS: ${{ inputs.links }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/check"
+          if [ "${{ github.event_name }}" = "issues" ]; then
+            printf '%s\n' "$ISSUE_BODY" > "$RUNNER_TEMP/check/input.txt"
+          else
+            printf '%s\n' "$LINKS" > "$RUNNER_TEMP/check/input.txt"
+          fi
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ms3-run-513900
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_TRACKER_EXPORT_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Install CareerGraph dependencies
+        run: python -m pip install -q -r careergraph/requirements.txt
+
+      - name: Find the line classifier service
+        id: classifier
+        shell: bash
+        env:
+          CLASSIFIER_URL: ${{ vars.CAREERGRAPH_CLASSIFIER_URL }}
+        run: |
+          url="$CLASSIFIER_URL"
+          if [ -z "$url" ]; then
+            url=$(gcloud run services describe line-classifier-v5 --project ms3-run-513900 \
+              --region us-central1 --format 'value(status.url)')
+          fi
+          test -n "$url" || { echo "::error::No classifier URL; set CAREERGRAPH_CLASSIFIER_URL"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Get an ID token for the classifier service
+        id: classifier_token
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ms3-run-513900
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_TRACKER_EXPORT_SA }}
+          token_format: id_token
+          id_token_audience: ${{ steps.classifier.outputs.url }}
+          id_token_include_email: true
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Check the postings and email the result
+        id: check
+        shell: bash
+        env:
+          CAREERGRAPH_CLASSIFIER_URL: ${{ steps.classifier.outputs.url }}
+          CAREERGRAPH_CLASSIFIER_TOKEN: ${{ steps.classifier_token.outputs.id_token }}
+          LLM_CACHE_DIR: ${{ runner.temp }}/llm-cache
+          SMTP_HOST: smtp.gmail.com
+          SMTP_PORT: "587"
+          SMTP_USER: jasperrrliu@gmail.com
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: jasperrrliu@gmail.com
+        run: |
+          extra=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.send_email }}" != "true" ]; then
+            extra="--dry-run"
+          fi
+          python -m job_tracker.careergraph_check --input "$RUNNER_TEMP/check/input.txt" $extra
+
+      - name: Note the result on the issue and close it
+        if: always() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.check.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$OUTCOME" = "success" ]; then
+            gh issue close "${{ github.event.issue.number }}" --repo "${{ github.repository }}" \
+              --comment "Checked; the result was emailed."
+          else
+            gh issue comment "${{ github.event.issue.number }}" --repo "${{ github.repository }}" \
+              --body "The check failed: $RUN_URL"
+          fi

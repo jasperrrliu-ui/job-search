@@ -129,6 +129,11 @@ resume extractor. `job_tracker/careergraph_search.py` runs them for one resume:
 - **Setup, once** (`workflow_dispatch`, mode `setup`): seeds the store from CareerGraph's
   latest run, ranks every open job by resume embedding + BM25 (RRF) and emails the top 16.
 
+- **On demand** (`Check job links` workflow): paste job links into Run workflow, or open an issue
+  titled "Check ..." with links one per line. A page that cannot be read (LinkedIn often) can be
+  pasted as `=== Title | Company` followed by the description. Every posting is checked, with no
+  role or level filter, and the result is emailed.
+
 The resume is not in this repository. Upload it to `CG_RESUME_URI` (default
 `gs://ms3-run-513900-careergraph/job-search/input/resume.pdf`); replacing the file is enough, the
 structured profile is rebuilt when the file changes.

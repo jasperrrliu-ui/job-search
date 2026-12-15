@@ -159,7 +159,7 @@ def resume_profile(st, folder: Path) -> Path:
 
 # ---------------------------------------------------------------- matching
 
-def match(job_ids: list[str], release: dict, profile: Path, folder: Path) -> dict:
+def match(job_ids: list[str], release: dict, profile: Path, folder: Path, preferences: dict | None = None) -> dict:
     """Matcher + recommender for these jobs. Returns the recommender report."""
     from role_concepts import role_of
     jobs = {j["job_id"]: j for j in json.loads(release["jobs"].read_text(encoding="utf-8"))}
@@ -176,9 +176,9 @@ def match(job_ids: list[str], release: dict, profile: Path, folder: Path) -> dic
             selected.append(jd)
     shortlist = folder / "shortlist.jsonl"
     shortlist.write_text("".join(json.dumps(j, ensure_ascii=False) + "\n" for j in selected), encoding="utf-8")
+    wanted_prefs = preferences or {"role_families": list(ROLE_FAMILIES), "levels": list(LEVELS)}
     preferences = folder / "preferences.json"
-    preferences.write_text(json.dumps({"role_families": list(ROLE_FAMILIES), "levels": list(LEVELS)}),
-                           encoding="utf-8")
+    preferences.write_text(json.dumps(wanted_prefs), encoding="utf-8")
     matches, report = folder / "matches", folder / "report.json"
     subprocess.run([sys.executable, str(CG / "src" / "matcher" / "match.py"), "--resume", str(profile),
                     "--preferences", str(preferences), "--jobs", str(release["jobs"]), "--jd", str(shortlist),
