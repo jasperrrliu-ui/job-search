@@ -130,6 +130,29 @@ def _workday(host: str, path: str, url: str) -> dict:
                     "workday", d.get("jobReqId") or rest, url)
 
 
+def _oracle(host: str, site: str, job: str, url: str) -> dict:
+    """Oracle Recruiting Cloud (e.g. jpmc.fa.oraclecloud.com): public requisition details API."""
+    from careergraph_jobs.collect import fetch
+    d = fetch("GET", f"https://{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails",
+              params={"expand": "all", "onlyData": "true", "finder": f'ById;Id="{job}",siteNumber={site}'})
+    items = d.get("items") or []
+    if not items:
+        raise LookupError("requisition not found (closed?)")
+    r = items[0]
+    text = "\n".join(r.get(k) or "" for k in ("ExternalDescriptionStr", "ExternalResponsibilitiesStr",
+                                              "ExternalQualificationsStr", "CorporateDescriptionStr"))
+    return _posting(r.get("Title"), host.split(".")[0], r.get("PrimaryLocation"), text, "oracle_hcm", job, url)
+
+
+def _eightfold(host: str, job: str, domain: str, url: str) -> dict:
+    """Eightfold career sites (PayPal, Qualcomm, ...): the site's own job API."""
+    from careergraph_jobs.collect import fetch
+    d = fetch("GET", f"https://{host}/api/apply/v2/jobs/{job}", params={"domain": domain})
+    places = d.get("locations") or [d.get("location")]
+    return _posting(d.get("name"), domain.split(".")[0], " | ".join(p for p in places if p),
+                    d.get("job_description") or "", "html", job, url)
+
+
 def _json_ld(page: str) -> dict | None:
     for raw in re.findall(r'(?is)<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page):
         try:
@@ -171,8 +194,9 @@ def _linkedin(job: str, url: str) -> dict:
     return _posting(clean(title), clean(company), clean(place), body.group(1), "html", job, url)
 
 
-def _generic(url: str) -> dict:
+def _generic(url: str, shown_url: str | None = None) -> dict:
     page = _get(url).text
+    url = shown_url or url
     item = _json_ld(page)
     if item and item.get("description"):
         org = item.get("hiringOrganization") or {}
@@ -207,6 +231,20 @@ def read_link(url: str) -> dict:
         return _smartrecruiters(segments[0], segments[1].split("-")[0], url)
     if host.endswith("myworkdayjobs.com"):
         return _workday(host, path, url)
+    if host.endswith("oraclecloud.com"):
+        m = re.search(r"/sites/([^/]+)/(?:job|jobs/preview)/(\d+)", path)
+        if m:
+            return _oracle(host, m.group(1), m.group(2), url)
+    if "eightfold.ai" in host or "pid" in query or re.search(r"/careers/job/\d+", path):
+        job = query.get("pid", [None])[0] or next((m.group(1) for m in [re.search(r"/careers/job/(\d+)", path)] if m), None)
+        if job:
+            domain = query.get("domain", [None])[0] or host.split(".")[0] + ".com"
+            if "eightfold.ai" not in host and "domain" not in query:
+                domain = ".".join(host.split(".")[-2:])
+            return _eightfold(host, job, domain, url)
+    if host.endswith("icims.com") and "/jobs/" in path:
+        base = url.split("?")[0].rstrip("/")
+        return _generic(base + ("" if base.endswith("/job") else "/job") + "?in_iframe=1", url)
     if host.endswith("linkedin.com"):
         job = query.get("currentJobId", [None])[0] or next(
             (m.group(1) for m in [re.search(r"(\d{6,})", path)] if m), None)

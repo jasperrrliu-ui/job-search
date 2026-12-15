@@ -28,12 +28,20 @@ def test_input_splits_links_and_pasted_descriptions():
     ("https://www.linkedin.com/jobs/view/4012345678/", ("linkedin", ("4012345678",))),
     ("https://www.linkedin.com/jobs/collections/recommended/?currentJobId=4099999999", ("linkedin", ("4099999999",))),
     ("https://careers.acme.com/jobs/42", ("generic", ())),
+    ("https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/210811313/?keyword=x",
+     ("oracle", ("jpmc.fa.oraclecloud.com", "CX_1001", "210811313"))),
+    ("https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs/preview/210810053/?k=1",
+     ("oracle", ("jpmc.fa.oraclecloud.com", "CX_1001", "210810053"))),
+    ("https://paypal.eightfold.ai/careers?jr_id=6aa&start=0&pid=274922421893&sort_by=timestamp",
+     ("eightfold", ("paypal.eightfold.ai", "274922421893", "paypal.com"))),
+    ("https://careers.qualcomm.com/careers/job/446722543799?hl=en-US&domain=qualcomm.com",
+     ("eightfold", ("careers.qualcomm.com", "446722543799", "qualcomm.com"))),
 ])
 def test_links_go_to_the_right_reader(monkeypatch, url, expected):
     calls = []
-    for name in ("greenhouse", "lever", "ashby", "smartrecruiters", "workday", "linkedin"):
+    for name in ("greenhouse", "lever", "ashby", "smartrecruiters", "workday", "linkedin", "oracle", "eightfold"):
         monkeypatch.setattr(ck, f"_{name}", lambda *a, _n=name: calls.append((_n, a[:-1])) or {})
-    monkeypatch.setattr(ck, "_generic", lambda u: calls.append(("generic", ())) or {})
+    monkeypatch.setattr(ck, "_generic", lambda u, shown=None: calls.append(("generic", ())) or {})
     ck.read_link(url)
     assert calls == [expected]
 
@@ -69,3 +77,11 @@ def test_scope_note_flags_senior_postings():
     assert ck.scope_note({}, {"recommendation_eligible": False, "required_min_years": 5}) == \
         "Asks for 5+ years of experience (above entry level)"
     assert ck.scope_note({}, {"recommendation_eligible": True}) is None
+
+
+def test_icims_reads_the_iframe_view(monkeypatch):
+    seen = []
+    monkeypatch.setattr(ck, "_generic", lambda u, shown=None: seen.append((u, shown)) or {})
+    ck.read_link("https://campus-americas.icims.com/jobs/26000/data-scientist%2c-2027-graduate-u.s./job?jr_id=1&mobile=false")
+    assert seen == [("https://campus-americas.icims.com/jobs/26000/data-scientist%2c-2027-graduate-u.s./job?in_iframe=1",
+                     "https://campus-americas.icims.com/jobs/26000/data-scientist%2c-2027-graduate-u.s./job?jr_id=1&mobile=false")]
