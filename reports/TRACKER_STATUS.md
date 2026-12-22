@@ -1,6 +1,6 @@
 # Job Tracker Dashboard
 
-_Database current through: 2026-12-22T00:52:41.835030+00:00_
+_Database current through: 2026-12-22T01:47:32.104248+00:00_
 _Evaluation taxonomy: 2026-10-08-v9-all-data-careers_
 
 | Stage | Metric | Value |
@@ -8,16 +8,16 @@ _Evaluation taxonomy: 2026-10-08-v9-all-data-careers_
 | 1. Sources | Registered companies | 504 |
 | 1. Sources | Active companies | 502 |
 | 1. Sources | Active companies with source | 487 |
-| 2. Collection | Poll runs | 38,739 |
-| 2. Collection | Successful polls | 26,014 |
-| 2. Collection | Failed polls | 12,725 |
+| 2. Collection | Poll runs | 39,033 |
+| 2. Collection | Successful polls | 26,153 |
+| 2. Collection | Failed polls | 12,880 |
 | 2. Collection | Companies successfully polled | 471 |
-| 3. Inventory | Unique jobs retained | 58,489 |
-| 3. Inventory | Open jobs | 34,758 |
-| 3. Inventory | Closed jobs | 23,731 |
-| 3. Inventory | Job snapshots | 177,189 |
-| 4. Evaluation | Evaluation records | 177,189 |
-| 4. Evaluation | Distinct jobs evaluated | 58,489 |
+| 3. Inventory | Unique jobs retained | 58,494 |
+| 3. Inventory | Open jobs | 34,720 |
+| 3. Inventory | Closed jobs | 23,774 |
+| 3. Inventory | Job snapshots | 177,207 |
+| 4. Evaluation | Evaluation records | 177,207 |
+| 4. Evaluation | Distinct jobs evaluated | 58,494 |
 | 5. Delivery | Digests sent | 72 |
 | 5. Delivery | Recommendations delivered | 88 |
 | 6. Outcomes | Feedback/application outcomes | 0 |
@@ -60,9 +60,9 @@ Open jobs classified into the current or latest stored target taxonomy: **2,834*
 ## Data window
 
 - First poll: `2026-10-30T18:00:02.904532+00:00`
-- Latest poll: `2026-12-22T00:52:41.835030+00:00`
+- Latest poll: `2026-12-22T01:47:32.104248+00:00`
 - First job seen: `2026-10-30T18:00:02.999476+00:00`
-- Latest job seen: `2026-12-22T00:52:41.819414+00:00`
+- Latest job seen: `2026-12-22T01:47:32.083209+00:00`
 - Latest digest: `2026-12-07T01:28:12.067789+00:00`
 
 > Jobs and evaluations are tracker observations, not applications. Until outcomes are recorded, response and interview conversion cannot be measured.
